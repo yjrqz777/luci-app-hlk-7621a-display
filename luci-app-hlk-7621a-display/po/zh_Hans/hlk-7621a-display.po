@@ -1,0 +1,47 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: hlk-7621a-display 0.1.0\n"
+"PO-Revision-Date: 2026-12-13 22:10+0800\n"
+"Last-Translator: HLK Display contributors\n"
+"Language-Team: Simplified Chinese\n"
+"Language: zh_Hans\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "HLK Display"
+msgstr "HLK 屏幕管理"
+
+msgid "ST7789V color bars"
+msgstr "ST7789V 彩条测试"
+
+msgid "Service status"
+msgstr "服务状态"
+
+msgid "Checking status…"
+msgstr "正在获取状态…"
+
+msgid "Running"
+msgstr "运行中"
+
+msgid "Stopped"
+msgstr "已停止"
+
+msgid "Status unavailable"
+msgstr "无法获取状态"
+
+msgid "Enable display"
+msgstr "启用屏幕"
+
+msgid "Drive CS on JP3-12"
+msgstr "使用 JP3-12 控制片选"
+
+msgid "Enable only when JP3-12 is wired to the panel CS input. Leave off if CS is grounded or absent."
+msgstr "仅在 JP3-12 接到屏幕 CS 输入时启用。CS 接地或未引出时，请保持关闭。"
+
+msgid "Full screen"
+msgstr "全屏显示"
+
+msgid "Display 320 × 240 color bars instead of a centered 160 × 64 pattern."
+msgstr "启用后显示 320 × 240 全屏彩条，关闭时仅在中央显示 160 × 64 彩条。"

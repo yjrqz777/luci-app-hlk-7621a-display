@@ -1,0 +1,14 @@
+{
+	"admin/services/hlk-display": {
+		"title": "HLK Display",
+		"order": 90,
+		"action": {
+			"type": "view",
+			"path": "hlk-display"
+		},
+		"depends": {
+			"acl": [ "luci-app-hlk-7621a-display" ],
+			"uci": { "hlk_display": true }
+		}
+	}
+}

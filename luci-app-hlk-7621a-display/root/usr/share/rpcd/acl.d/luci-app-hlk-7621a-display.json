@@ -1,0 +1,12 @@
+{
+	"luci-app-hlk-7621a-display": {
+		"description": "Manage the HLK-7621A display",
+		"read": {
+			"uci": [ "hlk_display" ],
+			"ubus": { "service": [ "list" ] }
+		},
+		"write": {
+			"uci": [ "hlk_display" ]
+		}
+	}
+}
