@@ -122,6 +122,40 @@ hlk_display.main.fullscreen
 2. 启用后，脚本根据 `use_cs` 选择 `--cs` 或 `--no-cs`，再根据 `fullscreen` 决定是否追加 `--full`。脚本将命令交给 procd 管理的 `panel` 实例，并将标准输出和错误输出接入系统日志。
 3. `service_triggers()` 通过 `procd_add_reload_trigger hlk_display` 注册配置重载触发器。收到该配置的变更通知后，服务重新读取设置。
 
+### start 命令的执行流程与职责分工
+
+在开发板上执行 `/etc/init.d/hlk-display start` 时，**`start` 由 OpenWrt 的 `/etc/rc.common` 解析，不会传给显示程序的 `main()`**。插件的 [启动脚本](../hlk-7621a-display/files/hlk-display.init) 首行是 `#!/bin/sh /etc/rc.common`，因此这条命令等价于：
+
+```sh
+/bin/sh /etc/rc.common /etc/init.d/hlk-display start
+```
+
+`/bin/sh` 执行 `rc.common`。后者用 `. "$initscript"` 在当前 Shell 中加载插件脚本，取得 `USE_PROCD=1` 和 `start_service()` 等函数定义，再分派 `start` 命令。加载脚本时还没有启动 C 程序。
+
+```text
+/etc/init.d/hlk-display start               用户在终端执行
+    ↓
+/bin/sh 执行 /etc/rc.common                 OpenWrt：解析脚本路径和 start 命令
+    ↓
+加载 /etc/init.d/hlk-display                插件：提供服务配置和回调函数
+    ↓
+start() → rc_procd()                       OpenWrt：调用插件的启动回调
+    ↓
+start_service()                            插件：读取 UCI 配置
+    ├─ enabled=0 → 返回，不创建 panel 实例
+    └─ enabled=1 → 设置 panel 的程序路径和参数
+                     ↓
+             procd_close_service()         OpenWrt：提交服务定义给 procd
+                     ↓
+                   procd                   OpenWrt：启动并管理显示进程
+                     ↓
+             /usr/bin/hlk-display          插件：编译后的 C 程序
+                     ↓
+                   main()                  插件：解析显示参数，初始化屏幕并绘图
+```
+
+例如，`enabled=1`、`use_cs=0`、`fullscreen=1` 时，`start_service()` 把程序路径和参数写入 `panel` 的实例定义。回调返回后，OpenWrt 将定义提交给 procd，由它启动 `/usr/bin/hlk-display --no-cs --full`。因此，`main()` 收到的两个选项是 `--no-cs` 和 `--full`，无需处理 `start`、`stop` 或 `restart`。
+
 ## 四、LuCI 管理包
 
 以下路径相对于 [luci-app-hlk-7621a-display/](../luci-app-hlk-7621a-display/)。
