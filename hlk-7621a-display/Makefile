@@ -26,7 +26,9 @@ endef
 # Do not copy a binary left over from a standalone build.
 define Build/Prepare
 	$(INSTALL_DIR) $(PKG_BUILD_DIR)
-	$(CP) ./src/Makefile ./src/UserApp ./src/UserBsp ./src/UserDrv $(PKG_BUILD_DIR)/
+	$(CP) ./src/Makefile ./src/lv_conf.h \
+		./src/UserApp ./src/UserBsp ./src/UserDrv ./src/UserPort \
+		./src/lvgl $(PKG_BUILD_DIR)/
 endef
 
 define Package/hlk-7621a-display/install
