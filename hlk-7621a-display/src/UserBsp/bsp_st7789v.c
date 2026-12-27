@@ -1,6 +1,6 @@
 /**
  * @file bsp_st7789v.c
- * @brief Initializes the ST7789V and displays RGB565 color bars on the JP3 panel.
+ * @brief Initializes the ST7789V and transfers RGB565 color bars or window pixels.
  */
 #include "bsp_st7789v.h"
 #include "drv_lcd.h"
@@ -166,6 +166,97 @@ int32_t BspSt7789vRun(uint8_t u8UseCs, uint8_t u8Full)
                   LCD_RESET | u64CsMask) < 0)
     {
         perror("Restore idle levels");
+        Status = -1;
+    }
+    DrvLcdClose();
+    return Status;
+}
+
+/**
+ * @brief Requests the JP3 lines and initializes the panel for pixel transfers.
+ * @param[in] u8UseCs Nonzero to drive the panel chip select on JP3-12.
+ * @retval 0 The panel is initialized and the GPIO lines remain requested.
+ * @retval -1 Requesting the GPIO lines or the panel initialization failed.
+ * @warning Never drive JP3-12 when it is connected to ground.
+ */
+int32_t BspSt7789vOpen(uint8_t u8UseCs)
+{
+    if (DrvLcdOpen(u8UseCs) < 0)
+    {
+        return -1;
+    }
+
+    u64CsMask = u8UseCs ? LCD_CS : 0u;
+    if (BspSt7789vInit() < 0)
+    {
+        if (DrvLcdSet(LCD_BLK | LCD_RESET | LCD_SCK | LCD_MOSI | LCD_DC | u64CsMask,
+                      LCD_RESET | u64CsMask) < 0)
+        {
+            perror("Restore idle levels");
+        }
+        DrvLcdClose();
+        return -1;
+    }
+    return 0;
+}
+
+/**
+ * @brief Sets the panel update window and prepares it to receive RGB565 pixels.
+ * @param[in] u16X0 Left column of the window.
+ * @param[in] u16Y0 Top row of the window.
+ * @param[in] u16Width Window width in pixels.
+ * @param[in] u16Height Window height in pixels.
+ * @retval 0 The window was accepted and pixel data can follow.
+ * @retval -1 A command transfer or GPIO update failed.
+ * @note The transfer must be finished with BspSt7789vWritePixels().
+ */
+int32_t BspSt7789vSetWindow(uint16_t u16X0, uint16_t u16Y0,
+                            uint16_t u16Width, uint16_t u16Height)
+{
+    if (BspSt7789vRange(0x2A, u16X0, u16Width) < 0 ||
+        BspSt7789vRange(0x2B, u16Y0, u16Height) < 0 ||
+        BspSt7789vCommand(0x2C, NULL, 0) < 0 ||
+        DrvLcdSet(LCD_DC | u64CsMask, LCD_DC) < 0)
+    {
+        return -1;
+    }
+    return 0;
+}
+
+/**
+ * @brief Streams RGB565 pixels into the window opened by BspSt7789vSetWindow().
+ * @param[in] pu16Pixels Host-order RGB565 pixels.
+ * @param[in] u32Count Number of pixels to transmit.
+ * @retval 0 All pixels were sent and the chip select was released.
+ * @retval -1 A GPIO update failed before the transfer completed.
+ * @note Each pixel is transmitted most significant byte first.
+ */
+int32_t BspSt7789vWritePixels(const uint16_t * pu16Pixels, uint32_t u32Count)
+{
+    for (uint32_t i = 0; i < u32Count; ++i)
+    {
+        uint16_t Pixel = pu16Pixels[i];
+        if (DrvLcdWriteByte((uint8_t)(Pixel >> 8)) < 0 ||
+            DrvLcdWriteByte((uint8_t)(Pixel & 0xFFu)) < 0)
+        {
+            return -1;
+        }
+    }
+    return DrvLcdSet(LCD_DC | u64CsMask, LCD_DC | u64CsMask);
+}
+
+/**
+ * @brief Restores idle pin levels and releases the requested GPIO lines.
+ * @retval 0 The idle levels were restored and the lines were released.
+ * @retval -1 Restoring the idle levels failed; the lines are still released.
+ * @note The GPIO lines are released even when restoring idle levels fails.
+ */
+int32_t BspSt7789vClose(void)
+{
+    int32_t Status = 0;
+    if (DrvLcdSet(LCD_BLK | LCD_RESET | LCD_SCK | LCD_MOSI | LCD_DC | u64CsMask,
+                  LCD_RESET | u64CsMask) < 0)
+    {
         Status = -1;
     }
     DrvLcdClose();
